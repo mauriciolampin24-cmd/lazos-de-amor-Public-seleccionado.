@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f4c81">
+<meta name="description" content="Sistema de registro y control de inventario de herramientas">
+<link rel="manifest" href="./manifest.json">
+<title>Registro de INVENTARIO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:15px;font-family:Arial,sans-serif;background:#e3f2fd;color:#263238}
+header{background:#0f4c81;color:white;padding:18px;text-align:center;border-radius:10px;margin-bottom:20px}
+header h2{margin:0;font-size:21px}
+.contenedor{background:white;padding:15px;border-radius:10px;box-shadow:0 2px 8px #0002;margin-bottom:20px}
+h3{color:#0f4c81;margin-top:0}
+label{display:block;margin-top:12px;margin-bottom:5px;font-weight:bold}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ccc;border-radius:7px;font-size:15px;outline:none}
+input:focus,textarea:focus,select:focus{border:1px solid #1565c0}
+textarea{resize:vertical;min-height:75px}
+button{border:none;padding:12px;border-radius:7px;cursor:pointer;font-weight:bold;font-size:14px}
+.btn-guardar{width:100%;background:#198754;color:white;margin-top:18px}
+.btn-cancelar{width:100%;background:#777;color:white;margin-top:8px}
+.btn-movimiento{width:100%;background:#1565c0;color:white;margin-top:15px}
+.btn-buscar{background:#1565c0;color:white}
+.btn-limpiar{background:#777;color:white}
+.btn-editar{background:#ffc107;color:black;margin:3px}
+.btn-eliminar{background:#dc3545;color:white;margin:3px}
+.btn-imprimir{width:100%;background:#198754;color:white;margin-top:12px;font-size:16px;padding:15px}
+.btn-ordenar{width:100%;background:#0f4c81;color:white;padding:14px;margin-top:12px;font-size:15px}
+.busqueda{display:flex;gap:7px;margin-top:15px}
+.busqueda input{flex:1;min-width:0}
+.tabla-scroll{width:100%;overflow-x:auto;margin-top:15px;border-radius:7px}
+table{width:100%;min-width:950px;border-collapse:collapse;background:white}
+th{background:#0f4c81;color:white;padding:12px;white-space:nowrap}
+td{border:1px solid #ddd;padding:10px;text-align:center;white-space:nowrap}
+tr:nth-child(even){background:#f1f6fb}
+.contador{background:#e3f2fd;padding:12px;border-radius:7px;margin-top:15px;color:#0f4c81;font-weight:bold}
+.alerta{background:#fff3cd;color:#856404;border:1px solid #ffc107;padding:15px;border-radius:8px;margin-bottom:15px;font-weight:bold}
+.alerta-roja{background:#fce4e4;color:#b71c1c;font-weight:bold}
+.estado{text-align:center;padding:15px;color:#777}
+.entrada{color:#198754;font-weight:bold}.salida{color:#dc3545;font-weight:bold}.ajuste{color:#1565c0;font-weight:bold}
+.resultado-total{background:#e3f2fd;border:2px solid #1565c0;color:#0f4c81;font-size:22px;font-weight:bold;text-align:center;padding:15px;border-radius:8px;margin-top:12px}
+.preview-imagen{width:150px;height:130px;object-fit:contain;display:block;margin-top:10px;border:1px dashed #9bb5ca;border-radius:8px;background:#f5f9fc;padding:5px}
+.preview-imagen[hidden],.visor-imagen[hidden]{display:none}
+.imagen-herramienta{width:85px;height:75px;object-fit:contain;background:white;border:1px solid #ccc;border-radius:7px;padding:3px;cursor:zoom-in}
+.sin-imagen{color:#888;font-size:12px}
+.visor-imagen{position:fixed;inset:0;z-index:9999;background:#000e;display:flex;align-items:center;justify-content:center;padding:20px}
+.visor-imagen img{max-width:95vw;max-height:85vh;width:auto;height:auto;object-fit:contain;background:white;padding:5px;border-radius:8px}
+.btn-cerrar-imagen{position:absolute;top:12px;right:15px;background:white;color:#222;font-size:30px;border-radius:50%;padding:5px 14px}
+.pantalla-acceso{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#061b36,#0f4c81,#1976d2);overflow-y:auto}
+.caja-acceso{width:100%;max-width:390px;padding:28px 22px;border-radius:18px;background:linear-gradient(145deg,#0f4c81,#07345d);border:1px solid #6bbcff;box-shadow:0 12px 35px #0007;color:white;text-align:center}
+.caja-acceso h2{color:white;font-size:23px;margin:5px 0 10px}.caja-acceso p{color:#d9edff;font-size:14px}
+.caja-acceso label{color:white;text-align:left}.caja-acceso input{background:white;color:#263238;border:2px solid #90caf9;margin-bottom:8px}
+.btn-acceso{width:100%;background:#ffca28;color:#123456;padding:14px;margin-top:15px;font-size:16px}
+.btn-cancelar-acceso{width:100%;background:#e53935;color:white;padding:13px;margin-top:9px}
+.btn-cambiar-acceso{width:100%;background:white;color:#0f4c81;padding:13px;margin-top:10px}
+.mensaje-acceso{color:#ffeb3b;font-weight:bold;font-size:13px;margin-top:12px}
+.pantalla-acceso [hidden]{display:none!important}
+@media(max-width:500px){body{padding:9px}.preview-imagen{width:130px;height:115px}.imagen-herramienta{width:70px;height:65px}}
+@media print{
+ @page{size:letter;margin:12mm}body{background:white;padding:0;color:black;font-size:10px}
+ header{background:white!important;color:black!important;border:2px solid #0f4c81;border-radius:0;margin-bottom:10px;padding:10px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ header h2{font-size:17px}.contenedor{box-shadow:none;border:1px solid #aaa;border-radius:0;padding:8px;margin-bottom:12px;break-inside:auto}
+ .no-imprimir,button,input,.busqueda,form{display:none!important}h3{font-size:12px;color:black;margin-bottom:6px}
+ .tabla-scroll{overflow:visible;margin-top:5px}table{width:100%;min-width:0;border-collapse:collapse;font-size:8px}
+ th{background:#dce8f5!important;color:black!important;padding:5px;border:1px solid #777;white-space:normal;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ td{padding:4px;border:1px solid #aaa;white-space:normal;overflow-wrap:anywhere}tr{break-inside:avoid}
+ .contador{background:white;color:black;padding:5px;border:1px solid #aaa;margin:5px 0}
+ .alerta{border:1px solid #999;background:white;color:black}.estado{display:none!important}
+ .alerta-roja{background:white!important;color:black!important}.visor-imagen,.pantalla-acceso{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="pantallaAcceso" class="pantalla-acceso"><div class="caja-acceso">
+<div style="font-size:48px">🔐</div><h2>REGISTRO DE INVENTARIO</h2><p>Acceso privado al sistema</p>
+<div id="formularioLogin">
+<label>👤 Nombre de usuario</label><input type="text" id="usuarioLogin" placeholder="Ingrese su usuario" autocomplete="username">
+<label>🔑 Contraseña</label><input type="password" id="claveLogin" placeholder="Ingrese su contraseña" autocomplete="current-password">
+<button type="button" class="btn-acceso" onclick="validarAcceso()">ACEPTAR</button>
+<button type="button" class="btn-cancelar-acceso" onclick="cancelarAcceso()">CANCELAR</button>
+<button type="button" class="btn-cambiar-acceso" onclick="mostrarCambioAcceso()">⚙️ CAMBIAR USUARIO Y CONTRASEÑA</button>
+<div id="mensajeLogin" class="mensaje-acceso"></div></div>
+<div id="formularioCambio" hidden><h2>CAMBIAR CREDENCIALES</h2>
+<label>Usuario anterior</label><input id="usuarioAnterior" type="text">
+<label>Nuevo usuario</label><input id="usuarioNuevo" type="text">
+<label>Contraseña anterior</label><input id="claveAnterior" type="password">
+<label>Nueva contraseña</label><input id="claveNueva" type="password">
+<label>Confirmar nueva contraseña</label><input id="confirmarClave" type="password">
+<button type="button" class="btn-acceso" onclick="guardarNuevasCredenciales()">ACEPTAR CAMBIOS</button>
+<button type="button" class="btn-cancelar-acceso" onclick="cancelarCambioAcceso()">CANCELAR</button>
+<div id="mensajeCambio" class="mensaje-acceso"></div></div></div></div>
+
+<header><h2>🔧 REGISTRO DE INVENTARIO</h2></header>
+<div class="contenedor no-imprimir"><h3>📋 REGISTRO DE HERRAMIENTAS</h3>
+<form id="formHerramientas">
+<label>Fotografía de la herramienta</label><input type="file" id="imagenHerramienta" accept="image/*">
+<img id="vistaPrevia" class="preview-imagen" alt="Vista previa" hidden>
+<label>ID</label><input type="text" id="idHerramienta" placeholder="Ingrese ID" required>
+<label>Nombre de herramienta</label><input type="text" id="nombreHerramienta" placeholder="Nombre de la herramienta" required>
+<label>Descripción</label><textarea id="descripcionHerramienta" placeholder="Descripción de la herramienta" required></textarea>
+<label>📦 Cantidad de caja</label><input type="number" id="cajasHerramienta" placeholder="Ingrese cantidad de cajas" min="0" step="1" required>
+<label>📦 Unidad por caja</label><input type="number" id="unidadCajaHerramienta" placeholder="Ingrese unidades por caja" min="0" step="1" required>
+<label>🔢 Cantidad total</label><input type="number" id="cantidadHerramienta" readonly placeholder="Resultado automático" style="background:#e3f2fd;font-weight:bold;color:#0f4c81">
+<div class="resultado-total">TOTAL: <span id="mostrarTotal">0</span> UNIDADES</div>
+<button type="submit" class="btn-guardar" id="btnGuardar">💾 GUARDAR EN BASE DE DATOS</button>
+<button type="button" class="btn-cancelar" id="btnCancelar" style="display:none" onclick="cancelarEdicion()">CANCELAR EDICIÓN</button>
+</form></div>
+
+<div class="contenedor no-imprimir"><h3>📦 MOVIMIENTO DE INVENTARIO ENTRADA Y SALIDA</h3><form id="formMovimiento">
+<label>ID de herramienta</label><input type="text" id="movId" placeholder="Ingrese ID" required>
+<label>Tipo de movimiento</label><select id="tipoMovimiento" required><option value="">Seleccione movimiento</option><option value="ingreso">🟢 INGRESO</option><option value="egreso">🔴 EGRESO</option></select>
+<label>Cantidad</label><input type="number" id="movCantidad" min="1" step="1" required>
+<label>Observación</label><textarea id="movObservacion" placeholder="Motivo del movimiento"></textarea>
+<button type="submit" class="btn-movimiento">💾 REGISTRAR MOVIMIENTO</button></form></div>
+
+<div class="contenedor"><h3>🚨 ALERTAS DE EXISTENCIAS BAJAS</h3><div class="contador" id="contadorBajas">Herramientas con existencias bajas: 0</div><div id="panelAlertas"></div></div>
+<div class="contenedor"><h3>🗄️ BASE DE DATOS DE HERRAMIENTAS</h3><div class="no-imprimir"><label>Buscar por nombre</label><div class="busqueda">
+<input type="text" id="buscarHerramienta" placeholder="Escriba el nombre..."><button type="button" class="btn-buscar" onclick="buscarHerramientas()">🔍 BUSCAR</button><button type="button" class="btn-limpiar" onclick="limpiarBusqueda()">X</button></div></div>
+<div class="contador" id="contadorHerramientas">Total de herramientas: 0</div><div class="tabla-scroll"><table><thead><tr><th>Imagen</th><th>ID</th><th>Nombre de herramientas</th><th>Descripción</th><th>Cajas</th><th>Unidad x caja</th><th>Cantidad total</th><th class="no-imprimir">Acciones</th></tr></thead><tbody id="tablaHerramientas"></tbody></table></div><div id="mensajeVacio" class="estado">No hay herramientas registradas.</div></div>
+
+<button type="button" onclick="vaciarKardex()" style="background:#dc3545;color:white;padding:12px;border:none;border-radius:7px;font-weight:bold;width:100%;margin-bottom:10px">🗑️ ELIMINAR TODO EL KARDEX</button>
+<div class="contenedor"><h3>📚 KARDEX INVENTARIO DE HERRAMIENTAS</h3><div class="no-imprimir"><label>Buscar por ID o nombre</label><div class="busqueda">
+<input type="text" id="buscarKardex" placeholder="Buscar movimiento..."><button type="button" class="btn-buscar" onclick="buscarMovimientos()">🔍 BUSCAR</button><button type="button" class="btn-limpiar" onclick="limpiarKardex()">X</button></div>
+<button type="button" class="btn-ordenar" onclick="ordenarKardex()">🔤 ORDENAR KARDEX POR ID</button></div>
+<div class="contador" id="totalKardex">Total de movimientos: 0</div><div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>ID</th><th>Herramienta</th><th>Movimiento</th><th>Entrada</th><th>Salida</th><th>Existencia anterior</th><th>Existencia actual</th><th>Observación</th></tr></thead><tbody id="tablaKardex"></tbody></table></div><div id="kardexVacio" class="estado">No hay movimientos registrados.</div></div>
+<div class="contenedor no-imprimir"><h3>🖨️ REPORTES DE INVENTARIO</h3><p>El reporte incluye el inventario actual y todo el historial del Kardex.</p><button class="btn-imprimir" onclick="imprimirReporte()">🖨️ IMPRIMIR REPORTE COMPLETO</button></div>
+<div id="visorImagen" class="visor-imagen" hidden><button type="button" id="cerrarImagen" class="btn-cerrar-imagen">×</button><img id="imagenAmpliada" alt="Fotografía ampliada de herramienta"></div>
+
+<script>
+const CLAVE_ACCESO_DB="DB_acceso_inventario";
+function obtenerCredenciales(){try{const d=JSON.parse(localStorage.getItem(CLAVE_ACCESO_DB));if(d&&d.usuario&&d.clave)return d;}catch(e){}const inicial={usuario:"190886",clave:"LAMPIN"};localStorage.setItem(CLAVE_ACCESO_DB,JSON.stringify(inicial));return inicial;}
+function validarAcceso(){const u=document.getElementById("usuarioLogin").value.trim(),c=document.getElementById("claveLogin").value,d=obtenerCredenciales();if(u===d.usuario&&c===d.clave){document.getElementById("pantallaAcceso").style.display="none";document.getElementById("usuarioLogin").value="";document.getElementById("claveLogin").value="";}else{document.getElementById("mensajeLogin").textContent="❌ USUARIO O CONTRASEÑA INCORRECTOS.";document.getElementById("claveLogin").value="";}}
+function cancelarAcceso(){document.getElementById("usuarioLogin").value="";document.getElementById("claveLogin").value="";document.getElementById("mensajeLogin").textContent="Ingrese sus credenciales para acceder.";}
+function mostrarCambioAcceso(){document.getElementById("formularioLogin").hidden=true;document.getElementById("formularioCambio").hidden=false;document.getElementById("mensajeCambio").textContent="";}
+function cancelarCambioAcceso(){["usuarioAnterior","usuarioNuevo","claveAnterior","claveNueva","confirmarClave"].forEach(id=>document.getElementById(id).value="");document.getElementById("formularioCambio").hidden=true;document.getElementById("formularioLogin").hidden=false;}
+function guardarNuevasCredenciales(){const val=id=>document.getElementById(id).value;const ua=val("usuarioAnterior").trim(),un=val("usuarioNuevo").trim(),ca=val("claveAnterior"),cn=val("claveNueva"),cc=val("confirmarClave"),d=obtenerCredenciales(),m=document.getElementById("mensajeCambio");if(!ua||!un||!ca||!cn||!cc){m.textContent="❌ COMPLETE TODOS LOS CAMPOS.";return;}if(ua!==d.usuario||ca!==d.clave){m.textContent="❌ LAS CREDENCIALES ANTERIORES SON INCORRECTAS.";return;}if(cn!==cc){m.textContent="❌ LAS CONTRASEÑAS NUEVAS NO COINCIDEN.";return;}if(un.length<4||cn.length<4){m.textContent="❌ USE AL MENOS 4 CARACTERES.";return;}localStorage.setItem(CLAVE_ACCESO_DB,JSON.stringify({usuario:un,clave:cn}));alert("✅ CREDENCIALES ACTUALIZADAS CORRECTAMENTE.");cancelarCambioAcceso();}
+
+let herramientas=JSON.parse(localStorage.getItem("DB_herramientas"))||[],kardex=JSON.parse(localStorage.getItem("DB_kardex"))||[],indiceEdicion=null,imagenActual="";
+const $=id=>document.getElementById(id),form=$("formHerramientas"),idInput=$("idHerramienta"),nombreInput=$("nombreHerramienta"),descripcionInput=$("descripcionHerramienta"),cantidadInput=$("cantidadHerramienta"),cajasInput=$("cajasHerramienta"),unidadCajaInput=$("unidadCajaHerramienta"),mostrarTotal=$("mostrarTotal"),tabla=$("tablaHerramientas"),buscador=$("buscarHerramienta"),contador=$("contadorHerramientas"),mensajeVacio=$("mensajeVacio"),btnGuardar=$("btnGuardar"),btnCancelar=$("btnCancelar"),campoImagen=$("imagenHerramienta"),vistaPrevia=$("vistaPrevia"),visorImagen=$("visorImagen"),imagenAmpliada=$("imagenAmpliada");
+function guardarBaseDatos(){localStorage.setItem("DB_herramientas",JSON.stringify(herramientas));}
+function guardarKardex(){localStorage.setItem("DB_kardex",JSON.stringify(kardex));}
+function obtenerFecha(){return new Date().toLocaleString("es-NI",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});}
+function calcularCantidadTotal(){const a=cajasInput.value,b=unidadCajaInput.value;if(a===""||b===""){cantidadInput.value="";mostrarTotal.textContent="0";return;}const t=Number(a)*Number(b);cantidadInput.value=t;mostrarTotal.textContent=t.toLocaleString("es-NI");}
+cajasInput.addEventListener("input",calcularCantidadTotal);unidadCajaInput.addEventListener("input",calcularCantidadTotal);
+function mostrarVistaPrevia(img){if(img){vistaPrevia.src=img;vistaPrevia.hidden=false;}else{vistaPrevia.removeAttribute("src");vistaPrevia.hidden=true;}}
+campoImagen.addEventListener("change",function(){const archivo=this.files[0];if(!archivo)return;if(!archivo.type.startsWith("image/")){alert("Selecciona un archivo de imagen válido.");this.value="";return;}const lector=new FileReader();lector.onload=()=>{const foto=new Image();foto.onload=()=>{const max=1000;let w=foto.width,h=foto.height;if(w>max||h>max){const s=Math.min(max/w,max/h);w=Math.round(w*s);h=Math.round(h*s);}const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(foto,0,0,w,h);imagenActual=canvas.toDataURL("image/jpeg",.75);mostrarVistaPrevia(imagenActual);};foto.onerror=()=>{alert("No se pudo procesar la imagen.");campoImagen.value="";};foto.src=lector.result;};lector.onerror=()=>{alert("No se pudo leer la fotografía.");campoImagen.value="";};lector.readAsDataURL(archivo);});
+function ampliarImagen(img){if(!img)return;imagenAmpliada.src=img;visorImagen.hidden=false;}
+function cerrarImagen(){visorImagen.hidden=true;imagenAmpliada.removeAttribute("src");}
+$("cerrarImagen").addEventListener("click",cerrarImagen);visorImagen.addEventListener("click",e=>{if(e.target===visorImagen)cerrarImagen();});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!visorImagen.hidden)cerrarImagen();});
+function registrarKardex(d){kardex.unshift({fecha:obtenerFecha(),id:d.id,nombre:d.nombre,tipo:d.tipo,entrada:d.entrada,salida:d.salida,anterior:d.anterior,actual:d.actual,observacion:d.observacion||""});guardarKardex();mostrarKardex();}
+form.addEventListener("submit",e=>{e.preventDefault();const id=idInput.value.trim(),nombre=nombreInput.value.trim(),descripcion=descripcionInput.value.trim(),cajas=Number(cajasInput.value),unidadesCaja=Number(unidadCajaInput.value),cantidad=cajas*unidadesCaja;if(!id||!nombre||!descripcion){alert("Complete todos los campos.");return;}if(cajasInput.value===""||unidadCajaInput.value===""||!Number.isInteger(cajas)||cajas<0||!Number.isInteger(unidadesCaja)||unidadesCaja<0){alert("Ingrese cantidades válidas de cajas y unidades.");return;}if(!Number.isSafeInteger(cantidad)){alert("La cantidad total es demasiado grande.");return;}if(herramientas.some((h,i)=>String(h.id).toLowerCase()===id.toLowerCase()&&i!==indiceEdicion)){alert("ESTE ID YA EXISTE.");return;}const registro={id,nombre,descripcion,cajas,unidadesCaja,cantidad,imagen:imagenActual};if(indiceEdicion!==null){const anterior=Number(herramientas[indiceEdicion].cantidad),dif=cantidad-anterior;herramientas[indiceEdicion]=registro;if(dif!==0)registrarKardex({id,nombre,tipo:"Ajuste",entrada:dif>0?dif:0,salida:dif<0?Math.abs(dif):0,anterior,actual:cantidad,observacion:"Ajuste desde formulario de edición"});alert("Herramienta actualizada correctamente.");indiceEdicion=null;}else{herramientas.push(registro);registrarKardex({id,nombre,tipo:"Inventario inicial",entrada:cantidad,salida:0,anterior:0,actual:cantidad,observacion:"Inventario inicial: "+cajas+" cajas x "+unidadesCaja+" unidades"});alert("Herramienta guardada correctamente.");}try{guardarBaseDatos();}catch(err){alert("No hay suficiente espacio para guardar la información. Intenta utilizar una fotografía más pequeña.");return;}form.reset();imagenActual="";mostrarVistaPrevia("");calcularCantidadTotal();restaurarFormulario();actualizarSistema();});
+function mostrarHerramientas(lista=herramientas){tabla.innerHTML="";mensajeVacio.style.display=lista.length===0?"block":"none";lista.forEach(h=>{const i=herramientas.indexOf(h),fila=document.createElement("tr"),tdImg=document.createElement("td");if(h.imagen){const img=document.createElement("img");img.src=h.imagen;img.alt="Fotografía de "+h.nombre;img.className="imagen-herramienta";img.addEventListener("click",()=>ampliarImagen(h.imagen));tdImg.appendChild(img);}else{const s=document.createElement("span");s.className="sin-imagen";s.textContent="Sin imagen";tdImg.appendChild(s);}fila.appendChild(tdImg);[h.id,h.nombre,h.descripcion,h.cajas??"-",h.unidadesCaja??"-",h.cantidad].forEach((v,n)=>{const td=document.createElement("td");td.textContent=v;if(n===5&&Number(h.cantidad)<=5)td.className="alerta-roja";fila.appendChild(td);});const acciones=document.createElement("td");acciones.className="no-imprimir";const ed=document.createElement("button");ed.textContent="✏️ EDITAR";ed.className="btn-editar";ed.onclick=()=>editarHerramienta(i);const del=document.createElement("button");del.textContent="X ELIMINAR";del.className="btn-eliminar";del.onclick=()=>eliminarHerramienta(i);acciones.append(ed,del);fila.appendChild(acciones);tabla.appendChild(fila);});contador.textContent="Total de herramientas: "+herramientas.length;}
+function mostrarAlertas(){const bajas=herramientas.filter(h=>Number(h.cantidad)<=5),panel=$("panelAlertas");$("contadorBajas").textContent="Herramientas con existencias bajas: "+bajas.length;panel.innerHTML="";if(!bajas.length){panel.innerHTML='<div class="estado">✅ Todas las herramientas tienen existencias suficientes.</div>';return;}const t=document.createElement("div");t.className="alerta";t.textContent="⚠️ ATENCIÓN: HAY HERRAMIENTAS CON 5 UNIDADES O MENOS.";panel.appendChild(t);bajas.forEach(h=>{const d=document.createElement("div");d.className="alerta";d.style.marginBottom="8px";d.textContent="⚠️ ID: "+h.id+" | "+h.nombre+" | Existencia: "+h.cantidad;panel.appendChild(d);});}
+function buscarHerramientas(){const t=buscador.value.trim().toLowerCase();mostrarHerramientas(herramientas.filter(h=>String(h.nombre).toLowerCase().includes(t)));}
+buscador.addEventListener("input",buscarHerramientas);function limpiarBusqueda(){buscador.value="";mostrarHerramientas();}
+function editarHerramienta(i){const h=herramientas[i];if(!h)return;idInput.value=h.id;nombreInput.value=h.nombre;descripcionInput.value=h.descripcion;cajasInput.value=h.cajas??h.cantidad;unidadCajaInput.value=h.unidadesCaja??1;calcularCantidadTotal();imagenActual=h.imagen||"";mostrarVistaPrevia(imagenActual);campoImagen.value="";indiceEdicion=i;btnGuardar.textContent="💾 ACTUALIZAR HERRAMIENTA";btnCancelar.style.display="block";window.scrollTo({top:0,behavior:"smooth"});}
+function cancelarEdicion(){indiceEdicion=null;form.reset();imagenActual="";mostrarVistaPrevia("");calcularCantidadTotal();restaurarFormulario();}
+function restaurarFormulario(){btnGuardar.textContent="💾 GUARDAR EN BASE DE DATOS";btnCancelar.style.display="none";}
+function eliminarHerramienta(i){const h=herramientas[i];if(!h)return;if(confirm("¿ELIMINAR ESTA HERRAMIENTA?\n\nID: "+h.id+"\nNombre: "+h.nombre)){herramientas.splice(i,1);guardarBaseDatos();if(indiceEdicion!==null){indiceEdicion=null;form.reset();imagenActual="";mostrarVistaPrevia("");calcularCantidadTotal();restaurarFormulario();}actualizarSistema();alert("Herramienta eliminada. El historial se conserva.");}}
+$("formMovimiento").addEventListener("submit",function(e){e.preventDefault();const id=$("movId").value.trim(),tipo=$("tipoMovimiento").value,cantidad=Number($("movCantidad").value),observacion=$("movObservacion").value.trim();if(!Number.isInteger(cantidad)||cantidad<=0){alert("Ingrese una cantidad válida.");return;}const h=herramientas.find(x=>String(x.id).toLowerCase()===id.toLowerCase());if(!h){alert("ESTA HERRAMIENTA NO EXISTE.");return;}const anterior=Number(h.cantidad);let entrada=0,salida=0;if(tipo==="ingreso"){h.cantidad+=cantidad;entrada=cantidad;}else if(tipo==="egreso"){if(cantidad>anterior){alert("NO HAY EXISTENCIA SUFICIENTE.\nExistencia actual: "+anterior);return;}h.cantidad-=cantidad;salida=cantidad;}else{alert("Seleccione un movimiento.");return;}registrarKardex({id:h.id,nombre:h.nombre,tipo:tipo==="ingreso"?"Ingreso":"Egreso",entrada,salida,anterior,actual:h.cantidad,observacion});guardarBaseDatos();actualizarSistema();alert("MOVIMIENTO REGISTRADO.\n\nHerramienta: "+h.nombre+"\nExistencia anterior: "+anterior+"\nExistencia actual: "+h.cantidad);this.reset();});
+function mostrarKardex(lista=kardex){const t=$("tablaKardex"),v=$("kardexVacio");t.innerHTML="";v.style.display=lista.length===0?"block":"none";lista.forEach(m=>{const f=document.createElement("tr");[m.fecha,m.id,m.nombre,m.tipo,m.entrada,m.salida,m.anterior,m.actual,m.observacion].forEach((x,i)=>{const td=document.createElement("td");td.textContent=x??"";if(i===4&&Number(x)>0)td.className="entrada";if(i===5&&Number(x)>0)td.className="salida";if(i===3&&x==="Ajuste")td.className="ajuste";f.appendChild(td);});t.appendChild(f);});$("totalKardex").textContent="Total de movimientos: "+kardex.length;}
+function ordenarKardex(){if(!kardex.length){alert("No hay movimientos para ordenar.");return;}kardex.sort((a,b)=>String(a.id||"").localeCompare(String(b.id||""),"es",{numeric:true,sensitivity:"base"}));guardarKardex();$("buscarKardex").value="";mostrarKardex();alert("✅ KARDEX ORDENADO CORRECTAMENTE POR CÓDIGO ID.");}
+function buscarMovimientos(){const t=$("buscarKardex").value.trim().toLowerCase();mostrarKardex(kardex.filter(m=>String(m.id||"").toLowerCase().includes(t)||String(m.nombre||"").toLowerCase().includes(t)));}
+function limpiarKardex(){$("buscarKardex").value="";mostrarKardex();}
+function actualizarSistema(){mostrarHerramientas();mostrarKardex();mostrarAlertas();}
+function respaldarExistenciasIniciales(){herramientas.forEach(h=>{if(!kardex.some(m=>String(m.id).toLowerCase()===String(h.id).toLowerCase()))kardex.push({fecha:obtenerFecha(),id:h.id,nombre:h.nombre,tipo:"Inventario inicial",entrada:Number(h.cantidad),salida:0,anterior:0,actual:Number(h.cantidad),observacion:"Respaldo de existencia inicial"});});guardarKardex();}
+function imprimirReporte(){if(!herramientas.length&&!kardex.length){alert("No hay información para imprimir.");return;}const ahora=obtenerFecha(),bajas=herramientas.filter(h=>Number(h.cantidad)<=5),w=window.open("","_blank");if(!w){alert("Permita las ventanas emergentes para imprimir el reporte.");return;}function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}const fh=herramientas.map(h=>`<tr><td>${esc(h.id)}</td><td>${esc(h.nombre)}</td><td>${esc(h.descripcion)}</td><td>${esc(h.cajas??"-")}</td><td>${esc(h.unidadesCaja??"-")}</td><td>${esc(h.cantidad)}</td><td>${Number(h.cantidad)<=5?"EXISTENCIA BAJA":"NORMAL"}</td></tr>`).join(""),fk=kardex.map(m=>`<tr><td>${esc(m.fecha)}</td><td>${esc(m.id)}</td><td>${esc(m.nombre)}</td><td>${esc(m.tipo)}</td><td>${esc(m.entrada)}</td><td>${esc(m.salida)}</td><td>${esc(m.anterior)}</td><td>${esc(m.actual)}</td><td>${esc(m.observacion)}</td></tr>`).join("");w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte de Inventario</title><style>@page{size:letter;margin:12mm}body{font-family:Arial;color:#222;font-size:10px}h1{text-align:center;color:#0f4c81;font-size:19px}h2{color:#0f4c81;font-size:14px;margin-top:25px}.fecha{text-align:center;margin-bottom:20px}.resumen{border:1px solid #aaa;padding:10px;margin-bottom:15px}table{width:100%;border-collapse:collapse;margin-top:10px}th{background:#dce8f5}th,td{border:1px solid #999;padding:5px;text-align:center;overflow-wrap:anywhere}td:nth-child(3){text-align:left}tr{break-inside:avoid}.bajo{color:#b71c1c;font-weight:bold}.pie{margin-top:30px;text-align:center}</style></head><body><h1>🔧 REPORTE GENERAL DE HERRAMIENTAS</h1><div class="fecha">Fecha y hora de impresión: ${esc(ahora)}</div><div class="resumen"><b>RESUMEN DEL INVENTARIO</b><br><br>Total de herramientas: ${herramientas.length}<br>Herramientas con existencias bajas: ${bajas.length}<br>Total de movimientos históricos: ${kardex.length}</div><h2>1. INVENTARIO ACTUAL</h2><table><thead><tr><th>ID</th><th>Herramienta</th><th>Descripción</th><th>Cajas</th><th>Unidad x caja</th><th>Cantidad total</th><th>Estado</th></tr></thead><tbody>${fh||"<tr><td colspan='7'>Sin herramientas</td></tr>"}</tbody></table><h2>2. ALERTAS DE EXISTENCIAS BAJAS</h2><table><thead><tr><th>ID</th><th>Herramienta</th><th>Existencia</th></tr></thead><tbody>${bajas.map(h=>`<tr class="bajo"><td>${esc(h.id)}</td><td>${esc(h.nombre)}</td><td>${esc(h.cantidad)}</td></tr>`).join("")||"<tr><td colspan='3'>No hay alertas</td></tr>"}</tbody></table><h2>3. KARDEX HISTÓRICO COMPLETO</h2><table><thead><tr><th>Fecha</th><th>ID</th><th>Herramienta</th><th>Movimiento</th><th>Entrada</th><th>Salida</th><th>Anterior</th><th>Actual</th><th>Observación</th></tr></thead><tbody>${fk||"<tr><td colspan='9'>Sin movimientos</td></tr>"}</tbody></table><div class="pie"><p>________________________________</p><b>Firma del responsable</b><p>Reporte generado por el Sistema de Registro de Inventario</p></div></body></html>`);w.document.close();w.onload=()=>{w.focus();w.print();};}
+function vaciarKardex(){if(!confirm("¿Estás seguro de eliminar todo el historial del Kardex?"))return;kardex=[];guardarKardex();mostrarKardex();alert("Kardex eliminado correctamente.");}
+respaldarExistenciasIniciales();actualizarSistema();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(e=>console.log("No se pudo registrar el modo sin conexión:",e)));}
+</script>
+</body></html>
