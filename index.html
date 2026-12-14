@@ -1,1 +1,444 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#873e58">
+<title>LAZOS DE AMOR ❤️</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#faf5f7;
+ color:#392832;
+}
+header{
+ background:#873e58;
+ color:white;
+ padding:20px;
+ text-align:center;
+}
+header h2{margin:0}
+header p{margin:6px 0 0;font-size:13px}
+.container{
+ max-width:650px;
+ margin:auto;
+ padding:15px;
+}
+.card{
+ background:white;
+ padding:20px;
+ border-radius:16px;
+ box-shadow:0 3px 15px #00000012;
+ margin-bottom:15px;
+}
+input,button{
+ width:100%;
+ padding:14px;
+ border-radius:10px;
+ border:1px solid #e5d5dc;
+ margin:6px 0;
+ font-size:15px;
+}
+button{
+ background:#873e58;
+ color:white;
+ border:0;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.5}
+.secondary{background:#e9d6df;color:#713c53}
+.hidden{display:none}
+#chat{
+ height:55vh;
+ min-height:300px;
+ overflow-y:auto;
+ padding:10px;
+ background:#fff9fb;
+ border-radius:12px;
+}
+.message{
+ max-width:85%;
+ padding:12px;
+ margin:9px 0;
+ border-radius:14px;
+ background:#f0e4ea;
+ overflow-wrap:anywhere;
+}
+.mine{
+ margin-left:auto;
+ background:#873e58;
+ color:white;
+}
+.message small{
+ display:block;
+ margin-top:6px;
+ font-size:10px;
+ opacity:.75;
+}
+.reactions{
+ font-size:19px;
+ margin-top:5px;
+}
+#status{
+ font-size:13px;
+ text-align:center;
+ color:#873e58;
+ margin:10px;
+}
+.row{
+ display:flex;
+ gap:7px;
+ align-items:center;
+}
+.row input{flex:1;min-width:0}
+.row button{width:auto;padding:14px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>❤️ LAZOS DE AMOR ❤️</h2>
+<p>Un espacio privado para Mauricio y Hellen</p>
+</header>
+
+<div class="container">
+
+<section id="login" class="card">
+<h3>Bienvenidos ❤️</h3>
+<p>Inicien sesión para entrar a nuestro espacio privado.</p>
+
+<input id="email" type="email" placeholder="Correo electrónico">
+<input id="password" type="password" placeholder="Contraseña">
+
+<button id="loginBtn" onclick="login()">ENTRAR ❤️</button>
+<p id="loginError"></p>
+</section>
+
+<section id="app" class="hidden">
+
+<div class="card">
+<h3 id="welcome">Nuestro espacio ❤️</h3>
+<p>Solo nosotros dos.</p>
+<button class="secondary" onclick="logout()">Cerrar sesión</button>
+</div>
+
+<div class="card">
+<div id="status">Conectando...</div>
+<div id="chat"></div>
+
+<div class="row">
+<input id="message" placeholder="Escribe algo bonito..." maxlength="3000">
+<button id="sendBtn" onclick="sendMessage()">Enviar</button>
+</div>
+</div>
+
+</section>
+</div>
+
+<script>
+const SUPABASE_URL =
+"https://hmqpgdvksefqiqqbhikk.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_P2X_AHMvZWb2aRsDh5AypA_FZEq9fRg";
+
+const PAIR_ID =
+"f74921ab-ac63-4a93-a783-12015e4064e8";
+
+const USERS = {
+ "803659a8-3d5e-42d6-9532-e70e3399968b":"Mauricio",
+ "b32135c4-1509-4661-a82e-c4be28ca0ce5":"Hellen"
+};
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+let currentUser = null;
+let refreshTimer = null;
+let channel = null;
+let loading = false;
+
+const $ = id => document.getElementById(id);
+
+function showStatus(text){
+ $("status").textContent = text;
+}
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#039;"
+ }[c]));
+}
+
+async function login(){
+ const email = $("email").value.trim();
+ const password = $("password").value;
+
+ if(!email || !password){
+  $("loginError").textContent="Escribe tu correo y contraseña.";
+  return;
+ }
+
+ $("loginBtn").disabled=true;
+ $("loginError").textContent="Verificando acceso...";
+
+ const {data,error} = await db.auth.signInWithPassword({
+  email,
+  password
+ });
+
+ $("loginBtn").disabled=false;
+
+ if(error){
+  $("loginError").textContent=error.message;
+  return;
+ }
+
+ await startApp(data.user);
+}
+
+async function startApp(user){
+ currentUser=user;
+
+ if(!USERS[user.id]){
+  await db.auth.signOut();
+  currentUser=null;
+  $("loginError").textContent=
+   "Esta cuenta no pertenece a los dos integrantes autorizados.";
+  return;
+ }
+
+ showStatus("Comprobando pertenencia a la pareja...");
+
+ const {data:member,error} = await db
+  .from("miembros_pareja")
+  .select("pareja_id,usuario_id")
+  .eq("pareja_id",PAIR_ID)
+  .eq("usuario_id",user.id)
+  .maybeSingle();
+
+ if(error || !member){
+  await db.auth.signOut();
+  currentUser=null;
+  showStatus("No se pudo verificar la membresía.");
+  $("loginError").textContent=
+   error ? error.message :
+   "Esta cuenta no está registrada como integrante de la pareja.";
+  return;
+ }
+
+ $("login").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("welcome").textContent=
+  "Bienvenido/a, "+USERS[user.id]+" ❤️";
+
+ await loadMessages();
+ subscribeMessages();
+
+ if(refreshTimer) clearInterval(refreshTimer);
+ refreshTimer=setInterval(loadMessages,10000);
+}
+
+async function loadMessages(){
+ if(!currentUser || loading) return;
+
+ loading=true;
+
+ const {data:messages,error} = await db
+  .from("mensajes")
+  .select("id,pareja_id,usuario_id,contenido,creado_en,tipo")
+  .eq("pareja_id",PAIR_ID)
+  .order("creado_en",{ascending:true});
+
+ if(error){
+  showStatus("Error al cargar mensajes: "+error.message);
+  loading=false;
+  return;
+ }
+
+ const chat=$("chat");
+ const previousHeight=chat.scrollHeight;
+ const nearBottom=
+  chat.scrollHeight-chat.scrollTop-chat.clientHeight<100;
+
+ chat.innerHTML="";
+
+ for(const m of (messages || [])){
+  const mine=m.usuario_id===currentUser.id;
+  const name=USERS[m.usuario_id] || "Integrante";
+  const date=m.creado_en
+   ? new Date(m.creado_en).toLocaleString("es-NI")
+   : "";
+
+  const item=document.createElement("div");
+  item.className="message"+(mine?" mine":"");
+
+  item.innerHTML=`
+   <strong>${escapeHTML(name)}</strong>
+   <div>${escapeHTML(m.contenido)}</div>
+   <small>${escapeHTML(date)}</small>
+   <div class="reactions" id="r-${m.id}"></div>
+   <button class="secondary" style="width:auto;padding:5px 10px"
+    onclick="reactTo('${m.id}','❤️')">❤️</button>
+   <button class="secondary" style="width:auto;padding:5px 10px"
+    onclick="reactTo('${m.id}','😘')">😘</button>
+   <button class="secondary" style="width:auto;padding:5px 10px"
+    onclick="reactTo('${m.id}','🥰')">🥰</button>
+  `;
+
+  chat.appendChild(item);
+ }
+
+ await loadReactions(messages || []);
+
+ if(nearBottom || previousHeight===0){
+  chat.scrollTop=chat.scrollHeight;
+ }
+
+ showStatus("Conectado/a ❤️");
+ loading=false;
+}
+
+async function loadReactions(messages){
+ if(!messages.length) return;
+
+ const ids=messages.map(m=>m.id);
+
+ const {data,error}=await db
+  .from("reacciones")
+  .select("mensajes_id,usuario_id,reacción")
+  .in("mensajes_id",ids);
+
+ if(error) return;
+
+ const grouped={};
+
+ for(const r of (data || [])){
+  if(!grouped[r.mensajes_id])
+   grouped[r.mensajes_id]=[];
+
+  grouped[r.mensajes_id].push(r.reacción);
+ }
+
+ for(const id of ids){
+  const element=$("r-"+id);
+  if(element){
+   element.textContent=
+    (grouped[id] || []).join(" ");
+  }
+ }
+}
+
+async function sendMessage(){
+ if(!currentUser) return;
+
+ const input=$("message");
+ const content=input.value.trim();
+
+ if(!content) return;
+
+ $("sendBtn").disabled=true;
+
+ const {error}=await db
+  .from("mensajes")
+  .insert({
+   pareja_id:PAIR_ID,
+   usuario_id:currentUser.id,
+   contenido:content,
+   tipo:"texto"
+  });
+
+ $("sendBtn").disabled=false;
+
+ if(error){
+  showStatus("No se pudo enviar: "+error.message);
+  return;
+ }
+
+ input.value="";
+ await loadMessages();
+}
+
+async function reactTo(messageId,emoji){
+ if(!currentUser) return;
+
+ const {error}=await db
+  .from("reacciones")
+  .insert({
+   mensajes_id:messageId,
+   usuario_id:currentUser.id,
+   reacción:emoji
+  });
+
+ if(error){
+  alert("No se pudo guardar la reacción: "+error.message);
+  return;
+ }
+
+ await loadMessages();
+}
+
+function subscribeMessages(){
+ if(channel) db.removeChannel(channel);
+
+ channel=db.channel("lazos-amor-chat")
+ .on("postgres_changes",{
+  event:"*",
+  schema:"public",
+  table:"mensajes",
+  filter:"pareja_id=eq."+PAIR_ID
+ },()=>{
+  loadMessages();
+ })
+ .subscribe(status=>{
+  if(status==="SUBSCRIBED"){
+   showStatus("Chat en tiempo real activo ❤️");
+  }
+ });
+}
+
+async function logout(){
+ if(refreshTimer) clearInterval(refreshTimer);
+ if(channel) await db.removeChannel(channel);
+
+ await db.auth.signOut();
+
+ currentUser=null;
+ $("app").classList.add("hidden");
+ $("login").classList.remove("hidden");
+ $("password").value="";
+ showStatus("Sesión cerrada.");
+}
+
+db.auth.getSession().then(({data,error})=>{
+ if(error){
+  $("loginError").textContent=error.message;
+  return;
+ }
+
+ if(data.session){
+  startApp(data.session.user);
+ }
+});
+
+$("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
